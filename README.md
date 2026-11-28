@@ -15,7 +15,7 @@
 
 ## 关于网络
 
-- 手势模型已放进仓库（`hand_landmarker.task`），不再从 Google 服务器拉取，国内网络也能识别手势。
+- 手势模型已放进仓库（`hand_landmarker.task`），页面通过 jsDelivr 镜像加载，不再走 Google 服务器，国内网络也能识别手势。
 - Three.js 与 MediaPipe 运行时仍走 jsDelivr CDN；Google Fonts 被墙时自动回落到系统字体，不影响功能。
 
 ## 来源
