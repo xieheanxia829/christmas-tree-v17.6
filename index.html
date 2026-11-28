@@ -525,14 +525,22 @@ window.addEventListener('keydown', (e) => {
             }
         }
 
+        const MODEL_URLS = ["https://aka.doubaocdn.com/s/iUUU827Nk9", "https://cdn.jsdelivr.net/gh/xieheanxia829/christmas-tree-v17.6@main/hand_landmarker.task", "./hand_landmarker.task"];
+        const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout ' + ms)), ms))]);
         async function initMediaPipe() {
             await startCamera();
+            const opts = (url, delegate) => ({ baseOptions: { modelAssetPath: url, delegate: delegate }, runningMode: "VIDEO", numHands: 1 });
             try {
-                const v = await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/wasm");
-                const opts = (delegate) => ({ baseOptions: { modelAssetPath: "https://cdn.jsdelivr.net/gh/xieheanxia829/christmas-tree-v17.6@main/hand_landmarker.task", delegate: delegate }, runningMode: "VIDEO", numHands: 1 });
-                try { handLandmarker = await HandLandmarker.createFromOptions(v, opts("GPU")); }
-                catch (errGPU) { console.warn('GPU delegate failed, retry CPU', errGPU); handLandmarker = await HandLandmarker.createFromOptions(v, opts("CPU")); }
-                predictWebcam();
+                const v = await withTimeout(FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/wasm"), 30000);
+                for (const url of MODEL_URLS) {
+                    for (const d of ["GPU", "CPU"]) {
+                        if (handLandmarker) break;
+                        try { handLandmarker = await withTimeout(HandLandmarker.createFromOptions(v, opts(url, d)), 30000); }
+                        catch (e) { console.warn('model retry', d, url, e && e.message); }
+                    }
+                    if (handLandmarker) break;
+                }
+                if (handLandmarker) predictWebcam(); else console.warn('hand model failed');
             } catch (e) { console.warn('hand model failed', e); }
         }
 
